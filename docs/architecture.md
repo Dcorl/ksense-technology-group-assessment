@@ -1,8 +1,8 @@
 # Architecture
 
-How the code is laid out, what is built, and the rules for new code. API facts are in [api-reference.md](api-reference.md). Scoring facts are in [scoring-rules.md](scoring-rules.md).
+How the code is laid out, how data moves through it, and the rules for new code. API facts are in [api-reference.md](api-reference.md). Scoring facts are in [scoring-rules.md](scoring-rules.md).
 
-## Built
+## Files
 
 | Path | Purpose |
 |---|---|
@@ -13,63 +13,71 @@ How the code is laid out, what is built, and the rules for new code. API facts a
 | `tsconfig.json` | Type-check options. Nothing is compiled to disk |
 | `.gitignore` | Keeps secrets, dependencies and local output out of git |
 | `docs/` | This documentation |
-| `src/config.ts` | Reads and checks `KSENSE_API_KEY` |
-| `tests/config.test.ts` | Tests for `src/config.ts` |
+| `tests/` | Vitest tests, and `tests/fixtures/` |
 
-## Planned
-
-Planned files do not exist yet. Do not add stubs for them.
+## Modules
 
 | Path | Purpose |
 |---|---|
+| `src/config.ts` | Reads and checks `KSENSE_API_KEY`. The only module that reads environment variables |
 | `src/types.ts` | Data shapes shared between modules |
-| `src/retry.ts` | Retries for reads (429, 5xx, network errors) |
-| `src/patients-api.ts` | Fetches every page of `GET /patients` |
-| `src/response-normalizer.ts` | Maps each observed response format to one shape |
-| `src/patient-validation.ts` | Reads blood pressure, temperature and age. Bad values become null |
-| `src/risk-scoring.ts` | Pure point rules |
-| `src/alert-lists.ts` | Pure rules for the three output lists |
-| `src/submission.ts` | One `POST /submit-assessment`, never retried |
-| `src/commands/analyze-patients.ts` | Command: fetch, score, write the payload for review |
-| `src/commands/submit-assessment.ts` | Command: confirm, then send the reviewed payload |
+| `src/retry.ts` | Retries reads on 429, 5xx, network errors and timeouts |
+| `src/response-normalizer.ts` | Accepts the documented reply layout only. Other layouts throw an error that describes the shape, not the values |
+| `src/patients-api.ts` | Fetches every page of `GET /patients`, reads unusable or incomplete pages again, combines reads, checks the totals |
+| `src/patient-validation.ts` | Parses blood pressure, temperature and age. Invalid values become `null` |
+| `src/risk-scoring.ts` | Points for each part, and the total. Pure |
+| `src/alert-lists.ts` | Builds the three lists. Pure |
+| `src/submission.ts` | One `POST /submit-assessment`. Never retried |
+| `src/attempts-log.ts` | Reads and writes `output/submission-attempts.jsonl` |
+| `src/commands/analyze-patients.ts` | `npm run analyze`: fetch, score, print, write the payload |
+| `src/commands/submit-assessment.ts` | `npm run submit`: check, confirm, send once, log |
 
-Planned tests will mirror the `src/` paths under `tests/`. Fixtures will be copied from real API output only.
+Tests mirror the `src/` paths under `tests/`, with a `.test.ts` suffix. They use a mocked API. None of them calls the real API.
 
-## Module: config
-
-`loadConfig(env?)` returns `{ apiKey, apiBaseUrl }`. It is the only module that reads environment variables. It trims the key. It throws if the key is missing, blank, or has a whitespace, control or non-ASCII character. Its error messages never include the key. The base URL is fixed in the code.
-
-## Data flow (planned)
+## Data flow
 
 ```text
-fetch and score:
-  config -> patients-api (with retry and response-normalizer) -> patient-validation
-         -> risk-scoring -> alert-lists -> output/assessment-payload.json
+analyze:
+  config -> patients-api (retry, response-normalizer) -> patient-validation
+         -> risk-scoring -> alert-lists
+         -> printed table and lists, output/assessment-payload.json
 
-  a person reviews the payload
+  a person reviews the printed lists and the payload
 
 submit:
-  config + output/assessment-payload.json -> confirmation -> one POST
+  output/assessment-payload.json + config + output/submission-attempts.jsonl
+         -> counts shown -> person types SUBMIT -> log attempt -> one POST
+         -> log result -> feedback printed
 ```
 
-Fetching and submitting share only the payload file. Submitting does not fetch data again. This means the sent data is the reviewed data.
+Analyze and submit share only the payload file. Submit never fetches patients again, so the sent lists are the lists that were reviewed.
 
-## Hard rules (planned code)
+## Hard rules
 
-1. Scoring, validation and alert-list modules import only types and other pure modules.
+1. Scoring, validation and alert-list modules import only types and other pure modules. They do no I/O.
 2. Submission code never imports the retry module.
-3. Submit is never run from another script. It needs a person to type a confirmation in an interactive terminal.
+3. Submit is never run from another script. It needs a person to type `SUBMIT` in an interactive terminal.
 4. Submit writes an attempt record before it sends, and the result after. It refuses a fourth attempt. A timeout or network error counts as a used attempt.
-5. Unknown response formats fail loudly. Add support only for a format seen in real output, with a fixture.
+5. Reads never return partial data. A page that never becomes usable stops the run.
+6. An unknown response format is read again and then rejected. Add support only for a format seen in real output, with a fixture.
+
+## Why submission never retries
+
+The assessment allows 3 submissions in total. A failed request may still have reached the server and been counted. A retry could then use a second attempt for the same answer. So the program makes one request, records the result, and leaves the next step to a person.
+
+## Fixtures
+
+`tests/fixtures/patients-page-1.json` to `patients-page-3.json` are real replies from the manual Postman reads. Each is trimmed to the patient ID, the three scored fields and the pagination. Nothing else was kept.
+
+`tests/fixtures/expected-alert-lists.json` holds the three lists worked out for those pages by a separate throwaway script. It does not use this code, so it can be compared with the program's output.
 
 ## Tooling
 
-- Node runs `.ts` files directly by removing types. No build step and no flag are needed.
-- TypeScript (`tsc`) only checks types. Nothing is emitted.
+- Node runs `.ts` files directly by removing the types. No build step and no flag are needed.
+- `tsc` only checks types. Nothing is emitted.
 - Dev dependencies: `typescript`, `vitest` and `@types/node`. There are no runtime dependencies. Exact ranges are in [package.json](../package.json).
-- Vite is not listed. Vitest needs it as a peer, and npm installs it. The lock file must resolve it to 8.4.5 or a newer 8.x.
+- The `analyze` and `submit` scripts load `.env` with `--env-file-if-exists=.env`. A missing file is fine. Variables set in the shell override the file.
 - Not used: a bundler, a linter, a formatter, CI and a coverage tool. They add little at this size.
-- Planned scripts load `.env` with `--env-file-if-exists=.env`. Variables set in the shell override the file.
 
 ## Naming
 

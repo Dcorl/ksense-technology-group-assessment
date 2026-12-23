@@ -1,6 +1,6 @@
 # Scoring rules
 
-Status: planned. The scoring code is not built. Total score is blood pressure plus temperature plus age. API details are in [api-reference.md](api-reference.md).
+Total score is blood pressure plus temperature plus age. The rules below come from the assessment brief. Where the brief is silent, the decisions at the end apply. API facts are in [api-reference.md](api-reference.md). The code is in [src/risk-scoring.ts](../src/risk-scoring.ts), [src/patient-validation.ts](../src/patient-validation.ts) and [src/alert-lists.ts](../src/alert-lists.ts).
 
 | Part | Points |
 |---|---|
@@ -37,9 +37,9 @@ Format is `systolic/diastolic`, for example `120/80`. If the systolic and diasto
 
 ## Invalid or missing values
 
-An invalid or missing value scores 0. It is also flagged in the data quality list. The values below are the documented examples, not a complete list.
+An invalid or missing value scores 0 for its part. The patient is also flagged in the data quality list. The brief lists these examples:
 
-| Field | Documented examples |
+| Field | Examples from the brief |
 |---|---|
 | Blood pressure | `150/`, `/90`, `INVALID`, `N/A`, null, undefined, empty |
 | Temperature | `TEMP_ERROR`, `invalid`, null, undefined, empty |
@@ -53,10 +53,15 @@ A patient can be in more than one list.
 |---|---|
 | High risk | total >= 4 |
 | Fever | temperature >= 99.6 |
-| Data quality | blood pressure, temperature or age is missing or malformed |
+| Data quality | blood pressure, temperature or age is missing or invalid |
 
-## Open questions (undecided)
+## Decisions the brief does not cover
 
-- Temperatures that fall between bands, such as 99.55 or 100.95.
-- Numeric strings, such as age `"45"` or temperature `"99.6"`: valid or malformed?
-- Which alternative API response formats occur. See [API reference](api-reference.md#observed-behaviour).
+The brief does not cover the cases below. These decisions were made for the build.
+
+- **Numeric strings are valid.** Age `"45"` and temperature `"99.6"` score as numbers. The brief only calls non-numeric text invalid. Spaces around a value are ignored. The rest must be a plain decimal, so `45abc`, `1e2`, `0x2D` and empty text are invalid.
+- **Other types are invalid.** Infinite or not-a-number values, booleans, objects and arrays are invalid. None of them is a reading.
+- **Negative values are invalid** for all three fields. **A temperature of 0 is invalid**, and so is a blood pressure part of 0. **Age 0 is valid.** The brief gives no other limits, so none are added.
+- **Blood pressure must be two whole numbers with one slash.** Spaces around the parts are allowed. If either part is bad, the whole reading is invalid. A half-valid reading such as `150/` cannot be split safely.
+- **A temperature between two bands takes the lower band.** For example, 99.55 scores 0 and is not a fever. 100.95 scores 1. The fever rule is 99.6 or more, so the lower band keeps the two rules consistent.
+- **Lists keep the order of the API.** This makes each list easy to check against the raw data.

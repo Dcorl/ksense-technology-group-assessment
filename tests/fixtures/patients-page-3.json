@@ -1,0 +1,12 @@
+{
+  "data": [
+    {"patient_id":"DEMO042","age":17,"blood_pressure":"108/62","temperature":98.8},
+    {"patient_id":"DEMO043","age":"fifty-three","blood_pressure":"156/94","temperature":99},
+    {"patient_id":"DEMO044","age":29,"blood_pressure":"119/76","temperature":98.4},
+    {"patient_id":"DEMO045","age":76,"blood_pressure":"168/98","temperature":98.1},
+    {"patient_id":"DEMO046","age":24,"blood_pressure":"112/68","temperature":98.6},
+    {"patient_id":"DEMO047","age":38,"blood_pressure":"127/79","temperature":99.9},
+    {"patient_id":"DEMO048","age":44,"blood_pressure":"141/91","temperature":98.2}
+  ],
+  "pagination": {"page":3,"limit":20,"total":47,"totalPages":3,"hasNext":false,"hasPrevious":true}
+}

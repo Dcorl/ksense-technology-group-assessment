@@ -10,7 +10,9 @@
   "scripts": {
     "typecheck": "tsc",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "analyze": "node --env-file-if-exists=.env src/commands/analyze-patients.ts",
+    "submit": "node --env-file-if-exists=.env src/commands/submit-assessment.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

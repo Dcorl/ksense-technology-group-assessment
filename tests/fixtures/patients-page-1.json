@@ -1,0 +1,25 @@
+{
+  "data": [
+    {"patient_id":"DEMO001","age":45,"blood_pressure":"120/80","temperature":98.6},
+    {"patient_id":"DEMO002","age":67,"blood_pressure":"140/90","temperature":99.2},
+    {"patient_id":"DEMO003","age":34,"blood_pressure":"110/70","temperature":98.4},
+    {"patient_id":"DEMO004","age":52,"blood_pressure":"INVALID_BP_FORMAT","temperature":99.1},
+    {"patient_id":"DEMO005","age":28,"blood_pressure":"N/A","temperature":101.8},
+    {"patient_id":"DEMO006","age":73,"blood_pressure":"130/85","temperature":96.2},
+    {"patient_id":"DEMO007","age":41,"blood_pressure":"150/95","temperature":"TEMP_ERROR"},
+    {"patient_id":"DEMO008","age":59,"blood_pressure":"125/82","temperature":102.3},
+    {"patient_id":"DEMO009","age":36,"blood_pressure":"135/88","temperature":100.1},
+    {"patient_id":"DEMO010","age":48,"blood_pressure":"145/92","temperature":98.1},
+    {"patient_id":"DEMO012","age":89,"blood_pressure":"180/110","temperature":103.2},
+    {"patient_id":"DEMO013","age":32,"blood_pressure":"118/78","temperature":98.7},
+    {"patient_id":"DEMO014","age":29,"blood_pressure":"115/75","temperature":98.3},
+    {"patient_id":"DEMO015","age":26,"blood_pressure":"108/68","temperature":97.9},
+    {"patient_id":"DEMO016","age":55,"blood_pressure":"160/100","temperature":98.5},
+    {"patient_id":"DEMO017","age":49,"blood_pressure":"139/89","temperature":98.8},
+    {"patient_id":"DEMO018","age":42,"blood_pressure":"128/75","temperature":99},
+    {"patient_id":"DEMO019","age":78,"blood_pressure":"155/95","temperature":97.8},
+    {"patient_id":"DEMO020","age":82,"blood_pressure":"165/88","temperature":98.1},
+    {"patient_id":"DEMO021","age":35,"blood_pressure":"125/80","temperature":101.5}
+  ],
+  "pagination": {"page":1,"limit":20,"total":47,"totalPages":3,"hasNext":true,"hasPrevious":false}
+}
